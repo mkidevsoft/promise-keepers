@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {canAccess} from '../lib/permissions.ts';
+const member={user_id:'1',role:'member',is_active:true};
+test('anonymous denied',()=>assert.equal(canAccess(null),false));
+test('member dashboard allowed',()=>assert.equal(canAccess(member),true));
+test('member admin denied',()=>assert.equal(canAccess(member,true),false));
+test('admin allowed',()=>assert.equal(canAccess({...member,role:'admin'},true),true));
+test('inactive admin denied',()=>assert.equal(canAccess({...member,role:'admin',is_active:false},true),false));
+test('unknown role denied',()=>assert.equal(canAccess({...member,role:'other'}),false));
