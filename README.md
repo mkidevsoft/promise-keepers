@@ -49,3 +49,21 @@ API (authenticated JSON): GET/POST `/api/admin/classes` (name, description); GET
 Codes are case insensitive and shown only at creation. Removed members can rejoin with a valid code; revoke codes if needed. Archiving blocks member access and enrollment; reactivation restores access. Users must sign in once to initialize profiles before assignment. Persistent rate limiting and live concurrent redemption tests are outstanding. Do not deploy publicly. No new UI yet. Offline dependency installation failed due to missing npm cache; full typecheck/build not verified.
 
 Smoke test: sign in as admin and visit `/api/admin/classes` (expected [] if empty). In browser console: `fetch('/api/admin/classes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Test class'})}).then(r=>r.json()).then(console.log)`. Use returned ID to test invitations and assignment. Test separate verified member session for join, admin denial, unrelated class denial, duplicate joins, expired/revoked/exhausted codes and archived classes. Archive test classes afterward. Never use production.
+
+## Phase 2C — Administrator interface
+
+Open `/admin` and select Manage classes, or visit `/admin/classes`. The server page requires administrator access and all mutations use the existing protected Phase 2B APIs. Class details, members and invitations are tabs on a single management page. No new dependencies or database migrations are required. Preserve `.env.local` and `.git` when extracting this release into the existing Git checkout. Do not rerun migration 0002.
+
+Run `npm ci`, `npm test`, `npm run typecheck`, `npm run build`, then `npm run dev`. Verify the following on the development database:
+
+- Administrator can open the page; signed-out users and ordinary members cannot.
+- Create a test class, search for it, edit its description, archive and reactivate it.
+- Search for an eligible registered user, assign them, remove them and reactivate their membership. Check duplicate assignment is disabled.
+- Generate an invitation with 7 days and 30 uses; copy it before leaving the tab. Verify the history does not expose plaintext. Revoke it and confirm the status.
+- Archive a class and verify new assignments and invitations are disabled. Verify API enforcement separately.
+- Check narrow mobile layout, keyboard navigation and error messages.
+- Test actual redemption using the existing join API and a separate verified member; member UI is Phase 2D. Test expired, revoked, exhausted and concurrent redemption separately.
+
+Known limitations: persistent invitation rate limiting and live concurrency tests remain outstanding. This release uses the existing server-side authorization model (database owner bypasses RLS). Removed users can rejoin with a valid invitation. User search returns at most 50 eligible users. Full build and browser acceptance tests must be performed locally; do not treat packaging as proof of runtime correctness.
+
+After validation, review `git status` and staged files (never commit credentials), commit with `git commit -m "Phase 2C: Administrator class management interface"` and push to the existing `promise-keepers-phase2-classes` branch. Do not initialize a new repository.
