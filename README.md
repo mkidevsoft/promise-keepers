@@ -67,3 +67,57 @@ Run `npm ci`, `npm test`, `npm run typecheck`, `npm run build`, then `npm run de
 Known limitations: persistent invitation rate limiting and live concurrency tests remain outstanding. This release uses the existing server-side authorization model (database owner bypasses RLS). Removed users can rejoin with a valid invitation. User search returns at most 50 eligible users. Full build and browser acceptance tests must be performed locally; do not treat packaging as proof of runtime correctness.
 
 After validation, review `git status` and staged files (never commit credentials), commit with `git commit -m "Phase 2C: Administrator class management interface"` and push to the existing `promise-keepers-phase2-classes` branch. Do not initialize a new repository.
+
+## Phase 2D — Member interface
+
+This release extends the validated Phase 2C archive. No new migration or dependency is required. Do not rerun migrations 0001 or 0002 on the existing development database.
+
+### Routes
+- `/dashboard`: personal active class count, class links and join action.
+- `/classes`: active memberships and invitation enrollment form.
+- `/classes/[id]`: protected class details and active member names, with a Phase 3 reading-plan placeholder.
+
+Member pages and member class APIs use membership-scoped access even for administrators; administrators retain broader access through `/admin/classes` and `/api/admin/classes`. Unknown, archived or unauthorized classes are unavailable. The invitation form accepts lowercase and optional spaces/hyphens, submits the normalized 12-character code, and redirects after success. Unavailable and duplicate codes intentionally share a generic message. No invitation code is persisted by the UI. Existing server-side redemption and authorization remain authoritative.
+
+### Install in the existing Git-connected project (Git Bash)
+Stop the dev server. Confirm `git status` is clean and `git branch --show-current` reports `promise-keepers-phase2-classes`. Preserve `.git` and `.env.local`; extract the release into the project root:
+
+```bash
+unzip -o ~/Downloads/promise-keepers-phase2d-member.zip -d .
+npm ci
+npm test
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Use the existing development Neon environment only. Open http://localhost:3000/dashboard.
+
+### Acceptance checks
+Use a verified regular member account and a separate administrator browser session. Create disposable development classes and codes, including a one-use code. Never use production data.
+
+- [ ] Install, unit tests (13 expected), typecheck and production build pass.
+- [ ] Member with no classes sees an empty state and join action.
+- [ ] Admin-assigned class appears in dashboard and My Classes.
+- [ ] Valid code joins a second class and opens its details; reload preserves membership.
+- [ ] Lowercase and hyphenated code works; malformed code is rejected.
+- [ ] Duplicate enrollment does not increment invitation usage.
+- [ ] Revoked, exhausted and expired codes cannot enroll a new member (expiry may require waiting or a controlled development fixture).
+- [ ] Nonmember cannot access another class by direct URL or GET API; anonymous access denied.
+- [ ] Removed member loses access; valid invitation can restore membership.
+- [ ] Archived class disappears and is inaccessible; reactivation restores active memberships.
+- [ ] Roster shows active eligible member names only, no emails.
+- [ ] Administrator interface remains functional; administrator member view lists only own memberships.
+- [ ] Mobile emulation at 320, 390, 430 and 768 px; keyboard navigation and error announcements work.
+
+Concurrent redemption and persistent rate limiting are Phase 2E work. The package was unit-tested locally in the build environment, but full dependency-based typecheck, Next build, live database integration and browser tests must be performed by the operator.
+
+After validation, review staged files for secrets before committing:
+
+```bash
+git add .
+git diff --cached --stat
+git diff --cached --name-only
+git commit -m "Phase 2D: Implement member class interface"
+git push origin promise-keepers-phase2-classes
+```
