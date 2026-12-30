@@ -121,3 +121,11 @@ git diff --cached --name-only
 git commit -m "Phase 2D: Implement member class interface"
 git push origin promise-keepers-phase2-classes
 ```
+
+# Phase 2E — Security candidate (supersedes earlier installation notes)
+
+**Do not switch to this release until migration 0003 is approved and applied on development.** Existing Phase 2D remains usable. Production unchanged. New join route fails closed if the rate-limit function is missing. Migration: `db/migrations/0003_promise_keepers_security.sql`. Never rerun 0001/0002 on development.
+
+New features: persistent per-account atomic attempt reservation, 429/Retry-After, admin-only reset endpoint, strict same-origin class mutations, bounded JSON bodies (16 KiB), baseline response headers. Counts all submitted attempts, not just failures. See `docs/SECURITY.md` for detailed audit limitations and integration test steps.
+
+Install into existing Git checkout after committing Phase 2D and preserving `.env.local`. Run `npm ci`, `npm test` (21 tests), `npm run typecheck`, `npm run build`, `npm audit`, then `npm run dev`. Unit tests passed during packaging; offline dependency installation failed, so full build/typecheck and dependency audit are pending. No live migration or concurrent integration test performed. No new dependencies. Do not deploy to production yet.

@@ -1,0 +1,10 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {trustedMutation,jsonMediaType,boundedJson,MAX_JSON_BYTES} from '../lib/classes/request-security.ts';
+const req=(headers:Record<string,string>,body='{}')=>new Request('https://example.test/api/classes/join',{method:'POST',headers,body});
+test('same origin accepted',()=>assert.equal(trustedMutation(req({origin:'https://example.test'})),true));
+test('missing origin rejected',()=>assert.equal(trustedMutation(req({})),false));
+test('foreign origin rejected',()=>assert.equal(trustedMutation(req({origin:'https://evil.test'})),false));
+test('cross-site rejected',()=>assert.equal(trustedMutation(req({origin:'https://example.test','sec-fetch-site':'cross-site'})),false));
+test('JSON content type required',()=>{assert.ok(jsonMediaType(req({'content-type':'application/json; charset=utf-8'})));assert.ok(!jsonMediaType(req({'content-type':'text/plain'})))});
+test('bounded JSON parses',async()=>assert.deepEqual(await boundedJson(req({},'{"code":"ABC"}')),{code:'ABC'}));
+test('oversized body rejected',async()=>assert.rejects(boundedJson(req({},'x'.repeat(MAX_JSON_BYTES+1))),RangeError));
+test('malformed JSON rejected',async()=>assert.rejects(boundedJson(req({},'{'))));
